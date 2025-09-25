@@ -9,6 +9,7 @@ from .models import User, OTP
 from django.core.cache import cache
 import random
 
+@csrf_exempt
 def register(request):
     if request.method == 'POST':
         data = json.loads(request.body)
@@ -50,6 +51,7 @@ def register(request):
         
         return JsonResponse({'message': 'OTP sent to your email', 'user_id': user.id})
 
+@csrf_exempt
 def verify_otp(request):
     if request.method == 'POST':
         data = json.loads(request.body)

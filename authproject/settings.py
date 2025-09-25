@@ -128,4 +128,4 @@ AUTH_USER_MODEL = 'myapp.User'
 
 # Email Configuration
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
-DEFAULT_FROM_EMAIL = 'noreply@yourapp.com'
+DEFAULT_FROM_EMAIL = 'arsh99188@gmail.com'

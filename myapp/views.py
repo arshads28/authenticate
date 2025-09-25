@@ -15,19 +15,41 @@ def register(request):
         phone = data.get('phone')
         name = data.get('name')
         
-        if User.objects.filter(email=email).exists():
-            return JsonResponse({'error': 'Email already exists'}, status=400)
+        try:
+            # Check if a user with this email already exists
+            user = User.objects.get(email=email)
+            
+            # If the user exists BUT is not verified
+            if not user.is_verified:
+                otp = OTP.generate_otp(user)
+                
+                # Resend the email
+                send_mail(
+                    'Your New OTP Code',
+                    f'Your new OTP code is: {otp.code}',
+                    settings.DEFAULT_FROM_EMAIL,
+                    [email],
+                    fail_silently=False,
+                )
+                
+                # Inform the front end that a new OTP was sent to the existing account
+                return JsonResponse({'message': 'Account already exists but is not verified. A new OTP has been sent.', 'to': user.email})
+            else:
+                return JsonResponse({'error': 'A verified account with this email already exists.'}, status=400)
+
+        except User.DoesNotExist:
+            # If the user does not exist at all, create a new one
+            user = User.objects.create_user(
+                username=email,
+                email=email,
+                phone=phone,
+                first_name=name
+            )
         
-        user = User.objects.create_user(
-            username=email,
-            email=email,
-            phone=phone,
-            first_name=name
-        )
         
         otp = OTP.generate_otp(user)
         
-        # Send OTP via email
+        # Send OTP via email or what ever you want to do 
         send_mail(
             'Your OTP Code',
             f'Your OTP code is: {otp.code}',
@@ -36,9 +58,9 @@ def register(request):
             fail_silently=False,
         )
         
-        return JsonResponse({'message': 'OTP sent to your email', 'user_id': user.id})
+        return JsonResponse({'message': 'OTP sent to your email', 'user_id': user.email})
     
-    return render(request, 'register.html')
+    # return render(request, 'register.html')
 
 @csrf_exempt
 def verify_otp(request):
@@ -63,4 +85,4 @@ def verify_otp(request):
         except User.DoesNotExist:
             return JsonResponse({'error': 'User not found'}, status=400)
     
-    return render(request, 'verify_otp.html')
+    # return render(request, 'verify_otp.html')
